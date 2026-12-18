@@ -4,6 +4,7 @@ let Promise = require('bluebird'),
     url     = require('url'),
     _       = require('lodash'),
     fs      = require('fs'),
+    { installKey } = require('./installKey.js'),
     glob    = Promise.promisify(require('glob'));
 
 function deepUpdate(obj, func) {
@@ -154,13 +155,21 @@ function validateConfigs(configs) {
 
             let unknownProperties = _.difference(
                 Object.keys(config),
-                ['version', 'packages']
+                ['version', 'packages', 'disableFeatures']
             );
 
             if (unknownProperties.length > 0) {
                 unknownProperties.forEach(unknownProperty => {
                    errors.push(`unknown property "${unknownProperty}" for "${name}" config`);
                 });
+            }
+
+            // the names become part of a build command, so only Prebid's own form is accepted
+            if (config.disableFeatures !== undefined && !(
+                Array.isArray(config.disableFeatures) &&
+                config.disableFeatures.every(feature => typeof feature === 'string' && /^[A-Z][A-Z0-9_]*$/.test(feature))
+            )) {
+                errors.push(`invalid disableFeatures for "${name}" config`);
             }
 
             if (!Array.isArray(config.packages) || config.packages.length === 0) {
@@ -230,11 +239,11 @@ function getPrebidInstallList(configs) {
     return Object.keys(
         _.reduce(configs, (list, config) => {
             if (config.version) {
-                list[config.version] = true;
+                list[installKey(config.version, config.disableFeatures)] = true;
             }
             config.packages.forEach(pkg => {
                if (pkg.version) {
-                   list[pkg.version] = true;
+                   list[installKey(pkg.version, config.disableFeatures)] = true;
                }
             });
             return list;
