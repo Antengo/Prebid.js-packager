@@ -19,6 +19,13 @@
             "version": {
               "type": "string"
             },
+            "disableFeatures": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+              }
+            },
             "packages": {
               "$ref": "#/definitions/account/packages"
             }
@@ -30,6 +37,13 @@
           "properties": {
             "version": {
               "type": "string"
+            },
+            "disableFeatures": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+              }
             },
             "packages": {
               "allOf": [

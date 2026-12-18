@@ -3,7 +3,8 @@ let _       = require('lodash'),
     fs      = require('fs'),
     shell   = require('shelljs'),
     exec    = require('child_process').exec,
-    path    = require('path');
+    path    = require('path'),
+    { installKey } = require('./installKey.js');
 
 
 function write(dir, manifestsObj) {
@@ -48,9 +49,10 @@ function getDependenciesFile(depPath) {
 function generatePackageManifests(config, prebidManifest, codeManifest, relativeTo = '.', globalVarName = 'pbjs') {
     return _.reduce(config, (manifests, config) => {
         config.packages.forEach(pkg => {
+            let prebid = prebidManifest[installKey(pkg.version || config.version, config.disableFeatures)];
             let manifest = manifests[pkg.filename] = {
-                installPath: prebidManifest[pkg.version || config.version].installPath,
-                buildDir: prebidManifest[pkg.version || config.version].buildDir,
+                installPath: prebid.installPath,
+                buildDir: prebid.buildDir,
                 modules: []
             };
 

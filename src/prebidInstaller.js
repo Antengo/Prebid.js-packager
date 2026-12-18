@@ -11,7 +11,8 @@ let path        = require('path'),
     crypto      = require('crypto'),
     through2    = require('through2'),
     lodash      = require('lodash'),
-    fs          = require('fs');
+    fs          = require('fs'),
+    { parseInstallKey, featureFlags } = require('./installKey.js');
 
 function install(versions, config, getAdapter) {
     let workingDir = path.join(config.workingDir, 'prebid');
@@ -42,12 +43,14 @@ function install(versions, config, getAdapter) {
 
         // download .tgz files of each version specified
         .then(results => Promise.all(results.map(version => new Promise((resolve, reject) => {
-            let npmVersion = version;
+            // version is an install key: the Prebid version and the features left out
+            let { version: prebidVersion, disableFeatures } = parseInstallKey(version);
+            let npmVersion = prebidVersion;
             let sanitizedVersion = sanitize(version);
             let installPath = path.join(workingDir, 'packages', sanitizedVersion);
 
-            if (semver.valid(version)) {
-                npmVersion = 'prebid.js@' + version;
+            if (semver.valid(prebidVersion)) {
+                npmVersion = 'prebid.js@' + prebidVersion;
             }
 
             console.log(`Cleaning prebid installer working directory for version ${version} ...`);
@@ -63,6 +66,7 @@ function install(versions, config, getAdapter) {
                 (err, stdout) => err ? reject(err) : resolve({
                     version,
                     npmVersion,
+                    disableFeatures,
                     sanitizedVersion,
                     installPath,
                     tgzFile: path.join(installPath, stdout.toString().trim())
@@ -95,7 +99,7 @@ function install(versions, config, getAdapter) {
 
                                     // make the names unique to help lerna operate correctly
                                     pkg.name = crypto.createHash("md5")
-                                        .update(prebid.npmVersion)
+                                        .update(prebid.version)
                                         .digest('hex')
                                         .substring(0, 7);
 
@@ -115,8 +119,8 @@ function install(versions, config, getAdapter) {
                                     }
 
                                     // add the build commands to the script file for lerna to execute
-                                    pkg.scripts.build = 'gulp build';
-                                    pkg.scripts.bundle = 'gulp bundle';
+                                    pkg.scripts.build = 'gulp build' + featureFlags(prebid.disableFeatures);
+                                    pkg.scripts.bundle = 'gulp bundle' + featureFlags(prebid.disableFeatures);
 
                                     let strContents = JSON.stringify(pkg, null, 2);
 

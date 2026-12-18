@@ -64,6 +64,11 @@ The `version` field for each top-level Packager object specifies which version o
 packages.  The only requirement of the version specified is that it be a valid version of Prebid.js that has support for
 Prebid.js modules: `version >= 0.26.0`.
 
+The optional `disableFeatures` array leaves Prebid.js features out of every package of the object, to make the files
+smaller (e.g. `"disableFeatures": ["VIDEO", "AUDIO"]` for pages with banner ads only). The names are those of the 
+`features.json` file of that Prebid.js version. Prebid.js compiles features in or out of every file, so two objects with 
+the same `version` and different `disableFeatures` are compiled separately, which adds one Prebid.js build to the run.
+
 The `packages` array is where you define each of the Prebid.js javascript bundles or Packager manifest files that 
 will be created when the Packager is run.  Which type of file is built will depend on the filename extension supplied
 for the package.  The type of file generated will dictate which values are allowed in the rest of the package object.
